@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <clipPath id="squircle-clip">
+      <rect x="24" y="24" width="976" height="976" rx="220" />
+    </clipPath>
+    <linearGradient id="crimson-optic" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444" />
+      <stop offset="100%" stop-color="#991b1b" />
+    </linearGradient>
+    <linearGradient id="midnight-base" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" />
+      <stop offset="100%" stop-color="#0b0f19" />
+    </linearGradient>
+    <filter id="subtle-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="12" stdDeviation="16" flood-color="#000000" flood-opacity="0.12" />
+    </filter>
+  </defs>
+
+  <!-- Luxury White Squircle Container -->
+  <rect x="24" y="24" width="976" height="976" rx="220" fill="#ffffff" stroke="#e2e8f0" stroke-width="6" />
+
+  <g clip-path="url(#squircle-clip)">
+    <g transform="translate(512, 512)" filter="url(#subtle-shadow)">
+      <!-- Hexagonal Architectural Gateway -->
+      <polygon
+        points="0,-390 338,-195 338,195 0,390 -338,195 -338,-195"
+        fill="none"
+        stroke="#0f172a"
+        stroke-width="40"
+        stroke-linejoin="round"
+      />
+      <polygon
+        points="0,-352 305,-176 305,176 0,352 -305,176 -305,-176"
+        fill="none"
+        stroke="#991b1b"
+        stroke-width="4"
+        opacity="0.55"
+        stroke-dasharray="16, 12"
+      />
+
+      <!-- Watertight Solid Base Silhouette of Sentinel Lynx -->
+      <g transform="scale(0.86) translate(0, 12)">
+      <path
+        d="M 0,-185 L 72,-165 L 152,-275 L 165,-318 L 190,-255 L 188,-128 L 245,-48 L 210,36 L 156,96 L 195,180 L 118,268 L 0,305 L -118,268 L -195,180 L -156,96 L -210,36 L -245,-48 L -188,-128 L -190,-255 L -165,-318 L -152,-275 L -72,-165 Z"
+        fill="url(#midnight-base)"
+      />
+
+      <!-- Crown & Forehead Armored Facets -->
+      <polygon points="0,-185 -72,-165 -95,-72 0,-96" fill="#334155" />
+      <polygon points="0,-185 72,-165 95,-72 0,-96" fill="#1e293b" />
+      <polygon points="0,-96 -95,-72 -42,-16 0,-28" fill="#475569" />
+      <polygon points="0,-96 95,-72 42,-16 0,-28" fill="#334155" />
+
+      <!-- Tufted Lynx Ears (Left & Right) -->
+      <polygon points="-72,-165 -152,-275 -165,-318 -142,-182 -95,-72" fill="#0f172a" />
+      <polygon points="-152,-275 -190,-255 -188,-128 -142,-182" fill="#1e293b" />
+      <polygon points="-108,-168 -150,-242 -162,-158 -124,-108" fill="#64748b" />
+
+      <polygon points="72,-165 152,-275 165,-318 142,-182 95,-72" fill="#0f172a" />
+      <polygon points="152,-275 190,-255 188,-128 142,-182" fill="#334155" />
+      <polygon points="108,-168 150,-242 162,-158 124,-108" fill="#475569" />
+
+      <!-- Wide Zygomatic Cheek Ruffles (Left & Right) -->
+      <polygon points="-95,-72 -188,-128 -245,-48 -146,-28" fill="#334155" />
+      <polygon points="-146,-28 -245,-48 -210,36 -124,24" fill="#475569" />
+      <polygon points="-124,24 -210,36 -156,96 -86,58" fill="#1e293b" />
+
+      <polygon points="95,-72 188,-128 245,-48 146,-28" fill="#1e293b" />
+      <polygon points="146,-28 245,-48 210,36 124,24" fill="#334155" />
+      <polygon points="124,24 210,36 156,96 86,58" fill="#0f172a" />
+
+      <!-- Brow Ridges & Crimson Almond Predator Eyes -->
+      <polygon points="-142,-66 -95,-72 -42,-16 -112,-34" fill="#0f172a" />
+      <polygon points="142,-66 95,-72 42,-16 112,-34" fill="#0f172a" />
+
+      <polygon points="-132,-50 -86,-52 -52,-24 -96,-20" fill="url(#crimson-optic)" />
+      <polygon points="132,-50 86,-52 52,-24 96,-20" fill="url(#crimson-optic)" />
+      <!-- Sharp vertical pupil slits -->
+      <polygon points="-94,-48 -88,-48 -90,-22 -96,-22" fill="#0b0f19" />
+      <polygon points="94,-48 88,-48 90,-22 96,-22" fill="#0b0f19" />
+
+      <!-- Lateral Muzzle Bridge & Cheek Plates (Titanium/Silver-Slate, zero buck-teeth illusion) -->
+      <polygon points="0,-28 -42,-16 -30,38 0,48" fill="#64748b" />
+      <polygon points="0,-28 42,-16 30,38 0,48" fill="#475569" />
+      <polygon points="-42,-16 -124,24 -86,58 -30,38" fill="#94a3b8" />
+      <polygon points="42,-16 124,24 86,58 30,38" fill="#64748b" />
+      <polygon points="-30,38 -86,58 -52,92 0,84" fill="#cbd5e1" />
+      <polygon points="30,38 86,58 52,92 0,84" fill="#94a3b8" />
+
+      <!-- Nose & Chin Guard -->
+      <polygon points="-24,42 24,42 0,74" fill="#0f172a" />
+      <polygon points="0,74 -52,92 -34,126 0,136" fill="#334155" />
+      <polygon points="0,74 52,92 34,126 0,136" fill="#1e293b" />
+
+      <!-- Armored Vault Collar & Crimson Seal Core -->
+      <polygon points="-156,96 -52,92 -34,126 -112,174" fill="#1e293b" />
+      <polygon points="156,96 52,92 34,126 112,174" fill="#0f172a" />
+      <polygon points="-112,174 -195,180 -118,268 0,218" fill="#334155" />
+      <polygon points="112,174 195,180 118,268 0,218" fill="#1e293b" />
+      <polygon points="-118,268 0,218 0,305" fill="#1e293b" />
+      <polygon points="118,268 0,218 0,305" fill="#0f172a" />
+
+      <!-- Subtle Crimson Redaction Vault Seal on Chest -->
+      <polygon points="0,152 38,184 0,216 -38,184" fill="url(#crimson-optic)" />
+      <polygon points="0,166 20,184 0,202 -20,184" fill="#0f172a" />
+      </g>
+    </g>
+  </g>
+</svg>
