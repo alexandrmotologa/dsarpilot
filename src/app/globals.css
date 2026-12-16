@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+:root {
+  --bg-parchment: #fafaf9;
+  --bg-paper: #ffffff;
+  --bg-muted: #f5f5f4;
+  --ink-midnight: #1e293b;
+  --ink-secondary: #475569;
+  --border-hairline: #e7e5e4;
+  --border-strong: #d6d3d1;
+  --crimson-redaction: #991b1b;
+  --crimson-wash: #fee2e2;
+  --seal-green: #15803d;
+  --seal-wash: #dcfce7;
+  --amber-hold: #92400e;
+  --amber-wash: #fef3c7;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-source-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-parchment);
+  color: var(--ink-midnight);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+::selection {
+  background-color: var(--crimson-wash);
+  color: var(--crimson-redaction);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--ink-midnight);
+  outline-offset: 2px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle cleanroom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-parchment);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+@media print {
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-certificate {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    break-inside: avoid;
+  }
+}
