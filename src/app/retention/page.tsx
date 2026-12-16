@@ -383,7 +383,7 @@ export default function RetentionRulesPage() {
             </thead>
             <tbody className="divide-y divide-[#E7E5E4] tabular-nums">
               {workspace.requests.map((r) => {
-                const sla = evaluateSla(r, workspace.policy);
+                const sla = evaluateSla(r, workspace.policy, workspace.updatedAt);
                 return (
                   <tr key={r.id}>
                     <td className="px-3 py-2 font-mono font-semibold text-[#1E293B]">

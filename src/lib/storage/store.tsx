@@ -119,9 +119,11 @@ function nextReferenceCode(requests: DsarRequest[]): string {
   return `DSAR-${year}-${String(maxNum + 1).padStart(3, "0")}`;
 }
 
+const SSR_SEED_ANCHOR = "2026-12-16T12:00:00.000Z";
+
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [workspace, setWorkspace] = useState<DsarWorkspaceState>(() =>
-    createSeedWorkspace("default-cleanroom")
+    createSeedWorkspace("default-cleanroom", SSR_SEED_ANCHOR)
   );
   const [storageMode, setStorageMode] = useState<"supabase" | "local-fallback">(
     "local-fallback"

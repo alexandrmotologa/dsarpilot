@@ -46,8 +46,10 @@ export default function DeliverablesPage() {
 
   const activeSla = useMemo(
     () =>
-      activeRequest ? evaluateSla(activeRequest, workspace.policy) : null,
-    [activeRequest, workspace.policy]
+      activeRequest
+        ? evaluateSla(activeRequest, workspace.policy, workspace.updatedAt)
+        : null,
+    [activeRequest, workspace.policy, workspace.updatedAt]
   );
 
   const displayLetter = useMemo(() => {
@@ -86,7 +88,7 @@ export default function DeliverablesPage() {
           email: activeRequest.subjectEmail,
           customerId: activeRequest.customerId,
         },
-        generatedAt: new Date().toISOString(),
+        generatedAt: activeRequest.updatedAt,
         thirdPartyPiiVerification: {
           verifiedZeroForeignLeaks:
             activeRequest.redactionSummary.verifiedZeroLeaks,

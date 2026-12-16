@@ -23,9 +23,9 @@ export const DEFAULT_POLICY: RetentionPolicyConfig = {
   controllerEmail: "privacy@northwind-commerce.eu",
 };
 
-function daysOffsetIso(daysFromNow: number): string {
-  const now = new Date();
-  const utc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+function daysOffsetIso(daysFromNow: number, anchorIso: string): string {
+  const baseMs = Date.parse(`${anchorIso.slice(0, 10)}T00:00:00.000Z`);
+  const utc = Number.isNaN(baseMs) ? Date.UTC(2026, 11, 16) : baseMs;
   return new Date(utc + daysFromNow * 86_400_000).toISOString().slice(0, 10);
 }
 
@@ -133,6 +133,7 @@ function buildSeedRequest(params: {
   identityVerified: boolean;
   verificationMethod: DsarRequest["verificationMethod"];
   intakeOffsetDays: number;
+  anchorIso: string;
   status: DsarRequest["status"];
   dpoSignoff: boolean;
   dpoNotes: string;
@@ -140,7 +141,7 @@ function buildSeedRequest(params: {
   policy: RetentionPolicyConfig;
   markErasablePurged?: boolean;
 }): DsarRequest {
-  const intakeDate = daysOffsetIso(params.intakeOffsetDays);
+  const intakeDate = daysOffsetIso(params.intakeOffsetDays, params.anchorIso);
   const dueDate = calculateDueDate(intakeDate, params.policy.defaultSlaDays, 0);
   const discovery = discoverSubjectRecords(
     {
@@ -152,7 +153,8 @@ function buildSeedRequest(params: {
     },
     params.sources,
     params.requestType,
-    params.policy
+    params.policy,
+    params.anchorIso
   );
 
   const records = params.markErasablePurged
@@ -163,7 +165,7 @@ function buildSeedRequest(params: {
       )
     : discovery.records;
 
-  const nowIso = new Date().toISOString();
+  const nowIso = params.anchorIso;
 
   return {
     id: params.id,
@@ -195,10 +197,11 @@ function buildSeedRequest(params: {
 }
 
 export function createSeedWorkspace(
-  workspaceId = "default-cleanroom"
+  workspaceId = "default-cleanroom",
+  anchorIso: string = new Date().toISOString()
 ): DsarWorkspaceState {
   const policy = { ...DEFAULT_POLICY };
-  const nowIso = new Date().toISOString();
+  const nowIso = anchorIso;
 
   const elenaSources: SystemDumpSource[] = [
     {
@@ -251,6 +254,7 @@ export function createSeedWorkspace(
     identityVerified: true,
     verificationMethod: "signed_portal_session",
     intakeOffsetDays: -28,
+    anchorIso: nowIso,
     status: "DPO_REVIEW",
     dpoSignoff: false,
     dpoNotes:
@@ -271,6 +275,7 @@ export function createSeedWorkspace(
     identityVerified: false,
     verificationMethod: "pending",
     intakeOffsetDays: -23,
+    anchorIso: nowIso,
     status: "IDENTITY_PENDING",
     dpoSignoff: false,
     dpoNotes:
@@ -310,6 +315,7 @@ export function createSeedWorkspace(
     identityVerified: true,
     verificationMethod: "dkim_verified_email",
     intakeOffsetDays: -11,
+    anchorIso: nowIso,
     status: "DISCOVERY_COMPLETE",
     dpoSignoff: false,
     dpoNotes:
@@ -358,6 +364,7 @@ export function createSeedWorkspace(
     identityVerified: true,
     verificationMethod: "government_id_check",
     intakeOffsetDays: -34,
+    anchorIso: nowIso,
     status: "COMPLETED",
     dpoSignoff: true,
     dpoNotes:
@@ -389,7 +396,7 @@ export function createSeedWorkspace(
   const auditLog: AuditLogEntry[] = [
     {
       id: "aud_01",
-      timestamp: daysOffsetIso(-28) + "T09:16:00.000Z",
+      timestamp: daysOffsetIso(-28, nowIso) + "T09:16:00.000Z",
       requestId: reqElena.id,
       actor: "SYSTEM",
       actorName: "Discovery Engine",
@@ -400,7 +407,7 @@ export function createSeedWorkspace(
     },
     {
       id: "aud_02",
-      timestamp: daysOffsetIso(-23) + "T11:04:00.000Z",
+      timestamp: daysOffsetIso(-23, nowIso) + "T11:04:00.000Z",
       requestId: reqMarcus.id,
       actor: "SYSTEM",
       actorName: "Identity Gate",
@@ -411,7 +418,7 @@ export function createSeedWorkspace(
     },
     {
       id: "aud_03",
-      timestamp: daysOffsetIso(-11) + "T14:22:00.000Z",
+      timestamp: daysOffsetIso(-11, nowIso) + "T14:22:00.000Z",
       requestId: reqSorina.id,
       actor: "ANALYST",
       actorName: "Privacy Operations",
@@ -422,7 +429,7 @@ export function createSeedWorkspace(
     },
     {
       id: "aud_04",
-      timestamp: daysOffsetIso(-6) + "T16:40:00.000Z",
+      timestamp: daysOffsetIso(-6, nowIso) + "T16:40:00.000Z",
       requestId: reqDaniel.id,
       actor: "DPO",
       actorName: policy.dpoDefaultReviewer,
@@ -436,7 +443,7 @@ export function createSeedWorkspace(
   const outbox: OutboxMessage[] = [
     {
       id: "out_01",
-      timestamp: daysOffsetIso(-28) + "T09:17:00.000Z",
+      timestamp: daysOffsetIso(-28, nowIso) + "T09:17:00.000Z",
       channel: "SLACK_DPO",
       recipient: "#privacy-dpo",
       subject: "[Critical SLA] DSAR-2026-041 ready for DPO sign-off",
@@ -453,7 +460,7 @@ export function createSeedWorkspace(
     },
     {
       id: "out_02",
-      timestamp: daysOffsetIso(-6) + "T16:41:00.000Z",
+      timestamp: daysOffsetIso(-6, nowIso) + "T16:41:00.000Z",
       channel: "SUBJECT_EMAIL",
       recipient: "daniel.kovacs@danubepay.hu",
       subject: "GDPR Art. 17 Erasure Completion Notice (DSAR-2026-031)",

@@ -29,7 +29,9 @@ export interface DraftLetterInput {
 export function buildDeterministicGdprLetter(input: DraftLetterInput): string {
   const { request, policy } = input;
   const reviewer = request.dpoReviewer || policy.dpoDefaultReviewer;
-  const today = new Date().toISOString().slice(0, 10);
+  const today =
+    (request as { updatedAt?: string }).updatedAt?.slice(0, 10) ||
+    request.intakeDate;
 
   const taxRecords = request.records.filter(
     (r) => r.retentionVerdict === "RETAIN_STATUTORY_TAX"

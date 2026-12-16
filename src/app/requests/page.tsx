@@ -87,7 +87,7 @@ function WorkbenchContent() {
   const [subjectIban, setSubjectIban] = useState("");
   const [customerId, setCustomerId] = useState("");
   const [intakeDate, setIntakeDate] = useState(
-    new Date().toISOString().slice(0, 10)
+    () => workspace.updatedAt.slice(0, 10)
   );
   const [verificationMethod, setVerificationMethod] =
     useState<VerificationMethod>("signed_portal_session");
@@ -108,8 +108,10 @@ function WorkbenchContent() {
 
   const activeSla = useMemo(
     () =>
-      activeRequest ? evaluateSla(activeRequest, workspace.policy) : null,
-    [activeRequest, workspace.policy]
+      activeRequest
+        ? evaluateSla(activeRequest, workspace.policy, workspace.updatedAt)
+        : null,
+    [activeRequest, workspace.policy, workspace.updatedAt]
   );
 
   const filteredRecords = useMemo(() => {

@@ -54,14 +54,14 @@ export default function CommandCenterPage() {
     return workspace.requests
       .map((req) => ({
         request: req,
-        sla: evaluateSla(req, workspace.policy),
+        sla: evaluateSla(req, workspace.policy, workspace.updatedAt),
       }))
       .sort((a, b) => {
         const pDiff = priorityOrder[a.sla.health] - priorityOrder[b.sla.health];
         if (pDiff !== 0) return pDiff;
         return a.sla.daysRemaining - b.sla.daysRemaining;
       });
-  }, [workspace.policy, workspace.requests]);
+  }, [workspace.policy, workspace.requests, workspace.updatedAt]);
 
   const filteredQueue = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
