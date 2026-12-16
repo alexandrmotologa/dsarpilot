@@ -63,6 +63,10 @@ interface WorkspaceContextValue {
   dismissToast: (id: string) => void;
   pushToast: (tone: ToastNotice["tone"], message: string) => void;
   createDsarRequest: (input: CreateRequestInput) => Promise<DsarRequest>;
+  appendSourceToRequest: (
+    requestId: string,
+    source: SystemDumpSource
+  ) => Promise<void>;
   verifySubjectIdentity: (
     requestId: string,
     method: VerificationMethod
@@ -94,6 +98,26 @@ interface WorkspaceContextValue {
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
+
+function makeUniqueId(prefix: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 14)}`;
+  }
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function nextReferenceCode(requests: DsarRequest[]): string {
+  const year = new Date().getUTCFullYear();
+  let maxNum = 42;
+  for (const req of requests) {
+    const m = req.referenceCode.match(/-(\d+)$/);
+    if (m) {
+      const n = Number.parseInt(m[1], 10);
+      if (!Number.isNaN(n) && n > maxNum) maxNum = n;
+    }
+  }
+  return `DSAR-${year}-${String(maxNum + 1).padStart(3, "0")}`;
+}
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [workspace, setWorkspace] = useState<DsarWorkspaceState>(() =>
@@ -226,9 +250,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const createDsarRequest = useCallback(
     async (input: CreateRequestInput): Promise<DsarRequest> => {
       const nowIso = new Date().toISOString();
-      const id = `req_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-      const seqNum = 43 + workspace.requests.length;
-      const referenceCode = `DSAR-2026-0${seqNum}`;
+      const id = makeUniqueId("req");
+      const referenceCode = nextReferenceCode(workspace.requests);
       const dueDate = calculateDueDate(
         input.intakeDate,
         workspace.policy.defaultSlaDays,
@@ -286,7 +309,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       };
 
       const auditEntry: AuditLogEntry = {
-        id: `aud_${Date.now()}`,
+        id: makeUniqueId("aud"),
         timestamp: nowIso,
         requestId: id,
         actor: "SYSTEM",
@@ -309,6 +332,70 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         `${referenceCode} logged: ${discovery.summary.totalRecords} records discovered and scrubbed.`
       );
       return newReq;
+    },
+    [persistWorkspace, pushToast, workspace]
+  );
+
+  const appendSourceToRequest = useCallback(
+    async (requestId: string, source: SystemDumpSource) => {
+      const target = workspace.requests.find((r) => r.id === requestId);
+      if (!target) return;
+      if (target.status === "COMPLETED") {
+        pushToast(
+          "error",
+          "Cannot attach additional exports to a sealed and completed request."
+        );
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const nextSources = [...target.sources, source];
+      const discovery = discoverSubjectRecords(
+        {
+          name: target.subjectName,
+          email: target.subjectEmail,
+          phone: target.subjectPhone,
+          iban: target.subjectIban,
+          customerId: target.customerId,
+        },
+        nextSources,
+        target.requestType,
+        workspace.policy
+      );
+
+      const updatedReqs = workspace.requests.map((r) =>
+        r.id === requestId
+          ? {
+              ...r,
+              customerId: r.customerId || discovery.discoveredCustomerIds[0] || "",
+              sources: nextSources,
+              records: discovery.records,
+              redactionSummary: discovery.summary,
+              updatedAt: nowIso,
+            }
+          : r
+      );
+
+      const auditEntry: AuditLogEntry = {
+        id: makeUniqueId("aud"),
+        timestamp: nowIso,
+        requestId,
+        actor: "ANALYST",
+        actorName: "Privacy Operations",
+        action: "SOURCE_EXPORT_APPENDED",
+        summary: `Attached ${source.name} (${source.systemType}) to ${target.referenceCode}; total matched records: ${discovery.summary.totalRecords}.`,
+        minutesSaved: 15,
+      };
+
+      await persistWorkspace({
+        ...workspace,
+        requests: updatedReqs,
+        auditLog: [auditEntry, ...workspace.auditLog],
+      });
+      pushToast(
+        "success",
+        `Attached ${source.name}: ${discovery.summary.totalRecords} total records matched.`
+      );
     },
     [persistWorkspace, pushToast, workspace]
   );
@@ -337,7 +424,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       });
 
       const auditEntry: AuditLogEntry = {
-        id: `aud_${Date.now()}`,
+        id: makeUniqueId("aud"),
         timestamp: nowIso,
         requestId,
         actor: "ANALYST",
@@ -406,7 +493,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       );
 
       const auditEntry: AuditLogEntry = {
-        id: `aud_${Date.now()}`,
+        id: makeUniqueId("aud"),
         timestamp: nowIso,
         requestId,
         actor: "DPO",
@@ -457,11 +544,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
       const updatedReqs = workspace.requests.map((r) => {
         if (r.id !== requestId) return r;
-        const purgedRecords = r.records.map((rec) =>
-          rec.retentionVerdict === "ELIGIBLE_FOR_ERASURE"
-            ? { ...rec, purged: true }
-            : rec
-        );
+        const purgedRecords = r.records.map((rec) => {
+          const shouldPurge =
+            r.requestType !== "ART_15_ACCESS" &&
+            (rec.retentionVerdict === "ELIGIBLE_FOR_ERASURE" ||
+              (r.requestType === "HYBRID_ACCESS_ERASURE" &&
+                rec.retentionVerdict === "EXPORT_WITH_REDACTION"));
+          return shouldPurge ? { ...rec, purged: true } : rec;
+        });
         const letter =
           r.responseLetter.trim().length > 0
             ? r.responseLetter
@@ -481,19 +571,27 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         };
       });
 
+      const purgedCount =
+        target.requestType === "HYBRID_ACCESS_ERASURE"
+          ? target.redactionSummary.erasableCount +
+            target.redactionSummary.exportWithRedactionCount
+          : target.requestType === "ART_15_ACCESS"
+            ? 0
+            : target.redactionSummary.erasableCount;
+
       const auditEntry: AuditLogEntry = {
-        id: `aud_${Date.now()}`,
+        id: makeUniqueId("aud"),
         timestamp: nowIso,
         requestId,
         actor: "DPO",
         actorName: finalReviewer,
         action: "DPO_SIGNOFF_SEALED",
-        summary: `DPO approved ${target.referenceCode}: purged ${target.redactionSummary.erasableCount} erasable records, protected ${target.redactionSummary.taxRetentionCount + target.redactionSummary.legalHoldCount} retained records.`,
+        summary: `DPO approved ${target.referenceCode}: purged ${purgedCount} non-exempt records, protected ${target.redactionSummary.taxRetentionCount + target.redactionSummary.legalHoldCount} retained records.`,
         minutesSaved: 60,
       };
 
       const outboxEntry: OutboxMessage = {
-        id: `out_${Date.now()}`,
+        id: makeUniqueId("out"),
         timestamp: nowIso,
         channel: "SUBJECT_EMAIL",
         recipient: target.subjectEmail,
@@ -502,7 +600,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         payloadJson: {
           referenceCode: target.referenceCode,
           reviewer: finalReviewer,
-          erasablePurged: target.redactionSummary.erasableCount,
+          erasablePurged: purgedCount,
           retainedCount:
             target.redactionSummary.taxRetentionCount +
             target.redactionSummary.legalHoldCount,
@@ -661,7 +759,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       });
 
       const auditEntry: AuditLogEntry = {
-        id: `aud_${Date.now()}`,
+        id: makeUniqueId("aud"),
         timestamp: nowIso,
         requestId: "",
         actor: "DPO",
@@ -731,7 +829,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       }
 
       const msg: OutboxMessage = {
-        id: `out_${Date.now()}`,
+        id: makeUniqueId("out"),
         timestamp: nowIso,
         channel: params.channel,
         recipient: params.recipient,
@@ -797,6 +895,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       dismissToast,
       pushToast,
       createDsarRequest,
+      appendSourceToRequest,
       verifySubjectIdentity,
       extendRequestSla,
       approveDpoSignoff,
@@ -810,6 +909,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       approveDpoSignoff,
       byokConfig,
       createDsarRequest,
+      appendSourceToRequest,
       dismissToast,
       dispatchOutboxNotification,
       draftGdprLetter,

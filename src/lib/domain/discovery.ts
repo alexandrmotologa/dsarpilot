@@ -103,6 +103,22 @@ function flattenObjectToFields(obj: Record<string, unknown>): Record<string, str
   return out;
 }
 
+function parseDateStringToIso(val: string): string | null {
+  const isoMatch = val.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+  if (isoMatch) return isoMatch[1];
+
+  const euMatch = val.match(/\b(\d{2})[./](\d{2})[./](20\d{2})\b/);
+  if (euMatch) {
+    const day = Number.parseInt(euMatch[1], 10);
+    const month = Number.parseInt(euMatch[2], 10);
+    const year = euMatch[3];
+    if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+      return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+  }
+  return null;
+}
+
 function extractIsoDate(fields: Record<string, string>, rawText: string): string {
   const candidateKeys = [
     "date",
@@ -117,13 +133,13 @@ function extractIsoDate(fields: Record<string, string>, rawText: string): string
   ];
   for (const key of candidateKeys) {
     const val = fields[key];
-    if (val && /\d{4}-\d{2}-\d{2}/.test(val)) {
-      const m = val.match(/\d{4}-\d{2}-\d{2}/);
-      if (m) return m[0];
+    if (val) {
+      const parsed = parseDateStringToIso(val);
+      if (parsed) return parsed;
     }
   }
-  const inlineMatch = rawText.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
-  if (inlineMatch) return inlineMatch[1];
+  const inlineParsed = parseDateStringToIso(rawText);
+  if (inlineParsed) return inlineParsed;
   return new Date().toISOString().slice(0, 10);
 }
 
@@ -341,8 +357,15 @@ function findMatchedIdentifiers(
   }
 
   for (const cid of knownCustomerIds) {
-    if (cid && textLower.includes(cid.toLowerCase())) {
-      matches.add(`customerId:${cid}`);
+    const trimmedCid = cid.trim();
+    if (!trimmedCid) continue;
+    const escapedCid = trimmedCid.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const cidBoundaryRegex = new RegExp(
+      `(?<![a-z0-9_-])${escapedCid}(?![a-z0-9_-])`,
+      "i"
+    );
+    if (cidBoundaryRegex.test(entry.rawText)) {
+      matches.add(`customerId:${trimmedCid}`);
     }
   }
 

@@ -47,7 +47,11 @@ function isSubjectPhone(candidate: string, subject: SubjectIdentifiers): boolean
   const subDigits = normalizeDigits(subject.phone);
   const candDigits = normalizeDigits(candidate);
   if (subDigits.length < 7 || candDigits.length < 7) return false;
-  return subDigits === candDigits || candDigits.endsWith(subDigits) || subDigits.endsWith(candDigits);
+  if (subDigits === candDigits) return true;
+  if (subDigits.length >= 9 && candDigits.length >= 9) {
+    return subDigits.slice(-9) === candDigits.slice(-9);
+  }
+  return candDigits.endsWith(subDigits) || subDigits.endsWith(candDigits);
 }
 
 function isSubjectIban(candidate: string, subject: SubjectIdentifiers): boolean {
@@ -166,7 +170,10 @@ export function scrubThirdPartyPii(
     const fullStart = m.index ?? 0;
     const offsetInMatch = m[0].lastIndexOf(value);
     const start = fullStart + offsetInMatch;
-    if (subject.customerId && value === subject.customerId) {
+    if (
+      subject.customerId &&
+      value.toLowerCase() === subject.customerId.toLowerCase()
+    ) {
       subjectPreservedCount += 1;
       continue;
     }
@@ -179,10 +186,10 @@ export function scrubThirdPartyPii(
     });
   }
 
-  // 5. Tagged non-subject names (Agent, Support, Reviewer, CC, Colleague, Customer)
+  // 5. Tagged non-subject names (Unicode aware for EU names with diacritics)
   if (scrubNames) {
     const nameRegex =
-      /\b(?:Agent|Support Agent|Reviewer|Manager|CC|Handled by|Assigned to|Colleague|Customer|Witness)\s*:\s*([A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+){1,2})/g;
+      /\b(?:Agent|Support Agent|Reviewer|Manager|CC|Handled by|Assigned to|Colleague|Customer|Witness)\s*:\s*(\p{Lu}[\p{L}'-]+(?:\s+\p{Lu}[\p{L}'-]+){1,2})/gu;
     for (const m of text.matchAll(nameRegex)) {
       const value = m[1].trim();
       const fullStart = m.index ?? 0;
@@ -291,25 +298,27 @@ export function verifyZeroThirdPartyLeaks(
   subject: SubjectIdentifiers
 ): { verifiedZeroLeaks: boolean; leakedIndicators: string[] } {
   const leaked = new Set<string>();
-  const lowerBundle = bundleText.toLowerCase();
 
   for (const val of foreignValues) {
     const trimmed = val.trim();
-    if (trimmed.length >= 4 && lowerBundle.includes(trimmed.toLowerCase())) {
+    if (trimmed.length < 4) continue;
+    const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const boundaryRe = new RegExp(`(?<![\\p{L}0-9._%+-])${escaped}(?![\\p{L}0-9._%+-])`, "iu");
+    if (boundaryRe.test(bundleText)) {
       leaked.add(trimmed);
     }
   }
 
-  // Independent scan for any stray non-subject email or IBAN
+  // Independent scan for any stray non-subject email
   const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
   for (const m of bundleText.matchAll(emailRegex)) {
     const found = m[0];
-    // Ignore controller or redacted placeholder domains if explicitly institutional? Only subject email should remain in scrubbed records!
     if (!isSubjectEmail(found, subject)) {
       leaked.add(found);
     }
   }
 
+  // Independent scan for any stray non-subject IBAN
   const ibanRegex =
     /\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?\b/g;
   for (const m of bundleText.matchAll(ibanRegex)) {
@@ -317,6 +326,21 @@ export function verifyZeroThirdPartyLeaks(
     const norm = normalizeIban(found);
     if (norm.length >= 15 && norm.length <= 34 && !isSubjectIban(found, subject)) {
       leaked.add(found);
+    }
+  }
+
+  // Independent scan for any stray non-subject phone number
+  const phoneRegex = /(?<![A-Z0-9-])(?:\+?\d[\d\s().-]{7,18}\d)(?!\d)/g;
+  for (const m of bundleText.matchAll(phoneRegex)) {
+    const raw = m[0].trim();
+    if (looksLikeDateOrId(raw)) continue;
+    const digits = normalizeDigits(raw);
+    if (digits.length < 8 || digits.length > 15) continue;
+    const start = (m.index ?? 0) + (m[0].length - m[0].trimStart().length);
+    const prevChar = start > 0 ? bundleText[start - 1] : "";
+    if (prevChar === "-" || prevChar === "#") continue;
+    if (!isSubjectPhone(raw, subject)) {
+      leaked.add(raw);
     }
   }
 

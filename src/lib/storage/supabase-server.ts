@@ -226,22 +226,11 @@ export async function saveWorkspaceToSupabase(
     }),
   });
 
-  // Replace child records cleanly so deletions/resets stay consistent
-  await Promise.all([
-    supabaseRequest(`dsarpilot_requests?workspace_id=eq.${encodeURIComponent(wsId)}`, {
-      method: "DELETE",
-    }),
-    supabaseRequest(`dsarpilot_audit_log?workspace_id=eq.${encodeURIComponent(wsId)}`, {
-      method: "DELETE",
-    }),
-    supabaseRequest(`dsarpilot_outbox?workspace_id=eq.${encodeURIComponent(wsId)}`, {
-      method: "DELETE",
-    }),
-  ]);
-
+  // Upsert first so network/constraint errors never wipe existing rows before replacement
   if (state.requests.length > 0) {
     await supabaseRequest("dsarpilot_requests", {
       method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates" },
       body: JSON.stringify(
         state.requests.map((r) => ({
           workspace_id: wsId,
@@ -278,6 +267,7 @@ export async function saveWorkspaceToSupabase(
   if (state.auditLog.length > 0) {
     await supabaseRequest("dsarpilot_audit_log", {
       method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates" },
       body: JSON.stringify(
         state.auditLog.map((a) => ({
           workspace_id: wsId,
@@ -297,6 +287,7 @@ export async function saveWorkspaceToSupabase(
   if (state.outbox.length > 0) {
     await supabaseRequest("dsarpilot_outbox", {
       method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates" },
       body: JSON.stringify(
         state.outbox.map((o) => ({
           workspace_id: wsId,
@@ -313,4 +304,20 @@ export async function saveWorkspaceToSupabase(
       ),
     });
   }
+
+  // Delete only stale rows that are no longer in the workspace state
+  const deleteStale = async (table: string, ids: string[]) => {
+    const safeIds = ids.filter((id) => /^[a-zA-Z0-9_-]{1,80}$/.test(id));
+    const filter =
+      safeIds.length > 0
+        ? `${table}?workspace_id=eq.${encodeURIComponent(wsId)}&id=not.in.(${safeIds.join(",")})`
+        : `${table}?workspace_id=eq.${encodeURIComponent(wsId)}`;
+    await supabaseRequest(filter, { method: "DELETE" });
+  };
+
+  await Promise.all([
+    deleteStale("dsarpilot_requests", state.requests.map((r) => r.id)),
+    deleteStale("dsarpilot_audit_log", state.auditLog.map((a) => a.id)),
+    deleteStale("dsarpilot_outbox", state.outbox.map((o) => o.id)),
+  ]);
 }

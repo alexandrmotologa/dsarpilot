@@ -235,4 +235,92 @@ describe("Cross-source discovery and seed case integrity", () => {
     );
     expect(emailSpans).toHaveLength(5);
   });
+
+  it("prevents cust_1 from matching cust_10 or cust_100 across sources", () => {
+    const output = discoverSubjectRecords(
+      {
+        name: "Ana Pop",
+        email: "ana.pop@example.eu",
+        customerId: "cust_1",
+      },
+      [
+        {
+          id: "bill",
+          name: "billing.csv",
+          systemType: "BILLING",
+          format: "csv",
+          rawContent: [
+            "invoice_number,customer_id,invoice_date",
+            "INV-1,cust_1,2025-01-10",
+            "INV-10,cust_10,2025-01-10",
+            "INV-100,cust_100,2025-01-10",
+          ].join("\n"),
+          charCount: 120,
+          uploadedAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+      "ART_15_ACCESS",
+      DEFAULT_POLICY,
+      "2026-12-16"
+    );
+
+    expect(output.records).toHaveLength(1);
+    expect(output.records[0].summary).toBe("INV-1");
+  });
+
+  it("parses European DD.MM.YYYY invoice dates for statutory retention checks", () => {
+    const output = discoverSubjectRecords(
+      { name: "Sorina Rusu", email: "sorina.rusu@atelier-md.org" },
+      [
+        {
+          id: "bill_eu",
+          name: "billing_eu.csv",
+          systemType: "BILLING",
+          format: "csv",
+          rawContent:
+            "invoice_number,email,invoice_date\nINV-EU-1,sorina.rusu@atelier-md.org,11.03.2020",
+          charCount: 90,
+          uploadedAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+      "ART_17_ERASURE",
+      { ...DEFAULT_POLICY, taxRetentionYears: 5 },
+      "2026-12-16"
+    );
+
+    expect(output.records).toHaveLength(1);
+    expect(output.records[0].recordDate).toBe("2020-03-11");
+    expect(output.records[0].retentionVerdict).toBe("ELIGIBLE_FOR_ERASURE");
+  });
+});
+
+describe("Phone trunk prefix, EU diacritics, and phone leak checks", () => {
+  it("preserves subject local phone with leading 0 and scrubs Unicode third-party names", () => {
+    const sample =
+      "Customer: Elena Ionescu (elena.ionescu@nordicmail.eu, 0721 550 112). Agent: Ștefan Kovács (+40 744 888 222).";
+
+    const res = scrubThirdPartyPii(sample, {
+      name: "Elena Ionescu",
+      email: "elena.ionescu@nordicmail.eu",
+      phone: "+40 721 550 112",
+    });
+
+    expect(res.scrubbedText).toContain("0721 550 112");
+    expect(res.scrubbedText).not.toContain("Ștefan Kovács");
+    expect(res.scrubbedText).not.toContain("+40 744 888 222");
+  });
+
+  it("detects unredacted third-party phone numbers independently", () => {
+    const check = verifyZeroThirdPartyLeaks(
+      "Contact agent at +49 170 441 8820 regarding ticket.",
+      [],
+      {
+        name: "Elena Ionescu",
+        email: "elena.ionescu@nordicmail.eu",
+        phone: "+40 721 550 112",
+      }
+    );
+    expect(check.verifiedZeroLeaks).toBe(false);
+    expect(check.leakedIndicators).toContain("+49 170 441 8820");
+  });
 });

@@ -61,6 +61,7 @@ function WorkbenchContent() {
     selectedRequestId,
     setSelectedRequestId,
     createDsarRequest,
+    appendSourceToRequest,
     verifySubjectIdentity,
     approveDpoSignoff,
     pushToast,
@@ -71,10 +72,9 @@ function WorkbenchContent() {
   );
   const [verdictFilter, setVerdictFilter] = useState<VerdictFilter>("ALL");
   const [selectedRecordId, setSelectedRecordId] = useState<string>("");
-  const [dpoReviewer, setDpoReviewer] = useState(
-    workspace.policy.dpoDefaultReviewer
-  );
+  const [dpoReviewerDraft, setDpoReviewerDraft] = useState<string | null>(null);
   const [dpoNotes, setDpoNotes] = useState("");
+  const [appendSystemType, setAppendSystemType] = useState<SystemType>("BILLING");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // New DSAR Intake form fields (starts clean)
@@ -273,11 +273,48 @@ function WorkbenchContent() {
     }
   };
 
+  const handleAppendExport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !activeRequest) return;
+
+    if (file.size > MAX_UPLOAD_BYTES) {
+      pushToast("error", `${file.name} exceeds the 4 MB system export cap.`);
+      return;
+    }
+
+    const ext = file.name.split(".").pop()?.toLowerCase() ?? "txt";
+    const format: SystemSourceFormat =
+      ext === "csv" ? "csv" : ext === "json" ? "json" : "txt";
+
+    const rawText = await file.text();
+    const trimmed = rawText.slice(0, MAX_TRANSCRIPT_CHARS);
+    if (rawText.length > MAX_TRANSCRIPT_CHARS) {
+      pushToast(
+        "info",
+        `${file.name} truncated to ${MAX_TRANSCRIPT_CHARS.toLocaleString()} characters per cleanroom guardrail.`
+      );
+    }
+
+    await appendSourceToRequest(activeRequest.id, {
+      id: `src_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name: file.name,
+      systemType: appendSystemType,
+      format,
+      rawContent: trimmed,
+      charCount: trimmed.length,
+      uploadedAt: new Date().toISOString(),
+    });
+  };
+
   const handleDpoApprove = async () => {
     if (!activeRequest) return;
     setIsSubmitting(true);
     try {
-      await approveDpoSignoff(activeRequest.id, dpoReviewer, dpoNotes);
+      const effectiveReviewer =
+        dpoReviewerDraft ??
+        (activeRequest.dpoReviewer || workspace.policy.dpoDefaultReviewer);
+      await approveDpoSignoff(activeRequest.id, effectiveReviewer, dpoNotes);
     } finally {
       setIsSubmitting(false);
     }
@@ -567,6 +604,7 @@ function WorkbenchContent() {
                 onChange={(e) => {
                   setSelectedRequestId(e.target.value);
                   setSelectedRecordId("");
+                  setDpoReviewerDraft(null);
                 }}
                 className="rounded border border-[#78716C] bg-white px-3 py-1.5 text-sm font-medium text-[#1E293B]"
               >
@@ -580,6 +618,37 @@ function WorkbenchContent() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {activeRequest.status !== "COMPLETED" && (
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="append-system-type" className="sr-only">
+                    Additional export system type
+                  </label>
+                  <select
+                    id="append-system-type"
+                    value={appendSystemType}
+                    onChange={(e) =>
+                      setAppendSystemType(e.target.value as SystemType)
+                    }
+                    className="rounded border border-[#78716C] bg-white px-2 py-1 text-xs text-[#1E293B]"
+                  >
+                    <option value="CRM">CRM</option>
+                    <option value="BILLING">Billing</option>
+                    <option value="SUPPORT">Support</option>
+                    <option value="TELEMETRY">Telemetry</option>
+                  </select>
+                  <label className="inline-flex items-center gap-1 rounded border border-[#D6D3D1] bg-[#FAFAF9] px-2.5 py-1 text-xs font-medium text-[#1E293B] hover:bg-[#F5F5F4] cursor-pointer whitespace-nowrap shrink-0">
+                    <Upload className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Attach Export</span>
+                    <input
+                      type="file"
+                      accept=".csv,.json,.txt,.md"
+                      className="sr-only"
+                      onChange={handleAppendExport}
+                    />
+                  </label>
+                </div>
+              )}
+
               {activeRequest.redactionSummary.verifiedZeroLeaks ? (
                 <span className="inline-flex items-center gap-1.5 rounded border border-[#86EFAC] bg-[#DCFCE7] px-2.5 py-1 text-xs font-medium text-[#15803D] whitespace-nowrap shrink-0">
                   <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -756,8 +825,12 @@ function WorkbenchContent() {
                     <input
                       id="dpo-reviewer-input"
                       type="text"
-                      value={dpoReviewer}
-                      onChange={(e) => setDpoReviewer(e.target.value)}
+                      value={
+                        dpoReviewerDraft ??
+                        (activeRequest.dpoReviewer ||
+                          workspace.policy.dpoDefaultReviewer)
+                      }
+                      onChange={(e) => setDpoReviewerDraft(e.target.value)}
                       className="w-full rounded border border-[#78716C] bg-white px-3 py-1.5 text-xs text-[#1E293B]"
                     />
                   </div>
@@ -781,10 +854,17 @@ function WorkbenchContent() {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <p className="text-xs text-[#475569]">
-                    Purges {activeRequest.redactionSummary.erasableCount} eligible record(s) while retaining{" "}
-                    {activeRequest.redactionSummary.taxRetentionCount +
-                      activeRequest.redactionSummary.legalHoldCount}{" "}
-                    protected record(s).
+                    {activeRequest.requestType === "ART_15_ACCESS"
+                      ? `Art. 15 Access Only: discloses ${activeRequest.redactionSummary.totalRecords} record(s) with zero deletions.`
+                      : `Purges ${
+                          activeRequest.requestType === "HYBRID_ACCESS_ERASURE"
+                            ? activeRequest.redactionSummary.erasableCount +
+                              activeRequest.redactionSummary.exportWithRedactionCount
+                            : activeRequest.redactionSummary.erasableCount
+                        } non-exempt record(s) while retaining ${
+                          activeRequest.redactionSummary.taxRetentionCount +
+                          activeRequest.redactionSummary.legalHoldCount
+                        } protected record(s).`}
                   </p>
                   <div className="flex flex-wrap items-center gap-2">
                     <Link

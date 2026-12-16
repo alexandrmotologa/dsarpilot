@@ -112,6 +112,13 @@ export default function DeliverablesPage() {
 
   const handleDownloadArt15 = () => {
     if (!activeRequest) return;
+    if (activeRequest.requestType === "ART_17_ERASURE") {
+      pushToast(
+        "info",
+        "Art. 15 export is not applicable for an Art. 17 Erasure-only request."
+      );
+      return;
+    }
     if (!activeRequest.identityVerified) {
       pushToast(
         "error",
@@ -151,9 +158,13 @@ export default function DeliverablesPage() {
     const legalRecords = activeRequest.records.filter(
       (r) => r.retentionVerdict === "RETAIN_LEGAL_DEFENSE"
     );
-    const erasedRecords = activeRequest.records.filter(
-      (r) => r.retentionVerdict === "ELIGIBLE_FOR_ERASURE"
-    );
+    const erasedCount =
+      activeRequest.requestType === "ART_15_ACCESS"
+        ? 0
+        : activeRequest.requestType === "HYBRID_ACCESS_ERASURE"
+          ? activeRequest.redactionSummary.erasableCount +
+            activeRequest.redactionSummary.exportWithRedactionCount
+          : activeRequest.redactionSummary.erasableCount;
 
     const md = [
       `# GDPR Article 17 Erasure & Article 15 Fulfillment Certificate`,
@@ -167,7 +178,7 @@ export default function DeliverablesPage() {
       `- **DPO Signatory**: ${activeRequest.dpoReviewer || workspace.policy.dpoDefaultReviewer}`,
       ``,
       `## Disposition Summary`,
-      `- Records Eligible / Queued for Erasure: ${erasedRecords.length}`,
+      `- Records Eligible / Purged for Erasure: ${erasedCount}`,
       `- Statutory Tax Retention Overrides (Art. 17(3)(b)): ${taxRecords.length}`,
       `- Legal Defense Holds (Art. 17(3)(e)): ${legalRecords.length}`,
       `- Third-Party PII Tokens Scrubbed (Art. 15(4)): ${activeRequest.redactionSummary.thirdPartyTokensScrubbed}`,
@@ -194,6 +205,16 @@ export default function DeliverablesPage() {
       r.retentionVerdict === "RETAIN_STATUTORY_TAX" ||
       r.retentionVerdict === "RETAIN_LEGAL_DEFENSE"
   );
+
+  const certificateErasedCount =
+    activeRequest.requestType === "ART_15_ACCESS"
+      ? 0
+      : activeRequest.requestType === "HYBRID_ACCESS_ERASURE"
+        ? activeRequest.redactionSummary.erasableCount +
+          activeRequest.redactionSummary.exportWithRedactionCount
+        : activeRequest.redactionSummary.erasableCount;
+
+  const isErasureOnly = activeRequest.requestType === "ART_17_ERASURE";
 
   return (
     <div className="space-y-6">
@@ -234,8 +255,12 @@ export default function DeliverablesPage() {
             <h2 className="text-sm font-semibold text-[#1E293B]">
               Art. 15 Redacted Data Package (JSON)
             </h2>
-            {activeRequest.identityVerified &&
-            activeRequest.redactionSummary.verifiedZeroLeaks ? (
+            {isErasureOnly ? (
+              <span className="inline-flex items-center rounded border border-[#E7E5E4] bg-[#F5F5F4] px-2 py-0.5 text-[11px] font-medium text-[#475569] whitespace-nowrap shrink-0">
+                Art. 17 Erasure Only
+              </span>
+            ) : activeRequest.identityVerified &&
+              activeRequest.redactionSummary.verifiedZeroLeaks ? (
               <span className="inline-flex items-center gap-1 rounded bg-[#DCFCE7] px-2 py-0.5 text-[11px] font-medium text-[#15803D] whitespace-nowrap shrink-0">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>Zero Leaks Confirmed</span>
@@ -248,17 +273,24 @@ export default function DeliverablesPage() {
             )}
           </div>
 
-          <pre
-            tabIndex={0}
-            aria-label="Article 15 redacted JSON preview"
-            className="max-h-80 overflow-auto rounded border border-[#78716C] bg-[#FAFAF9] p-3 font-mono text-[11px] leading-relaxed text-[#1E293B]"
-          >
-            {art15PackageJson}
-          </pre>
+          {isErasureOnly ? (
+            <div className="rounded border border-[#E7E5E4] bg-[#FAFAF9] p-4 text-xs text-[#475569] leading-relaxed">
+              This request covers GDPR Art. 17 erasure only, so no Art. 15 access export bundle is generated. Use the GDPR response letter and A4 erasure certificate below.
+            </div>
+          ) : (
+            <pre
+              tabIndex={0}
+              aria-label="Article 15 redacted JSON preview"
+              className="max-h-80 overflow-auto rounded border border-[#78716C] bg-[#FAFAF9] p-3 font-mono text-[11px] leading-relaxed text-[#1E293B]"
+            >
+              {art15PackageJson}
+            </pre>
+          )}
 
           <button
             type="button"
             disabled={
+              isErasureOnly ||
               !activeRequest.identityVerified ||
               !activeRequest.redactionSummary.verifiedZeroLeaks
             }
@@ -266,7 +298,11 @@ export default function DeliverablesPage() {
             className="inline-flex w-full items-center justify-center gap-1.5 rounded bg-[#1E293B] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#0F172A] disabled:opacity-50 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Download Scrubbed Art. 15 JSON</span>
+            <span>
+              {isErasureOnly
+                ? "Art. 15 Packet Not Requested"
+                : "Download Scrubbed Art. 15 JSON"}
+            </span>
           </button>
         </section>
 
@@ -408,7 +444,7 @@ export default function DeliverablesPage() {
           <div className="rounded border border-[#E7E5E4] bg-[#FAFAF9] p-3">
             <p className="text-[#475569]">Disposition Counts</p>
             <p className="mt-1 font-mono font-semibold text-[#1E293B] tabular-nums">
-              {activeRequest.redactionSummary.erasableCount} erased ·{" "}
+              {certificateErasedCount} {activeRequest.dpoSignoff ? "purged" : "to purge"} ·{" "}
               {retainedRecords.length} retained
             </p>
             <p className="text-[11px] text-[#475569]">
