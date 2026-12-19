@@ -32,13 +32,13 @@ When a customer or former employee submits a GDPR Art. 15 access request or an A
 
 ## Ecosystem positioning (0% overlap)
 
-Within the `B:\workgit` repository suite, `dsarpilot` operates strictly on end-user and employee GDPR Data Subject Requests:
+Within the companion repository suite, `dsarpilot` operates strictly on end-user and employee GDPR Data Subject Requests:
 
-- `vendorintake`: Audits third-party SaaS and AI vendors prior to procurement (DPA clauses, Shadow-AI overlap, InfoSec/DPO/Budget sign-off).
-- `maskforge`: Streams and masks PostgreSQL and MySQL database dumps for engineering test environments.
-- `privacymesh`: Runs on-device Android network filtering and telemetry auditing.
-- `hr-autopilot`: Manages employee onboarding, leave overlap, and offboarding schedules.
-- `auditforge`: Stores tamper-evident append-only cryptographic audit logs using Blake3 Merkle DAGs.
+- [vendorintake](https://github.com/alexandrmotologa/vendorintake): Audits third-party SaaS and AI vendors prior to procurement (DPA clauses, Shadow-AI overlap, InfoSec/DPO/Budget sign-off).
+- [maskforge](https://github.com/alexandrmotologa/maskforge): Streams and masks PostgreSQL and MySQL database dumps for engineering test environments.
+- [privacymesh](https://github.com/alexandrmotologa/privacymesh): Runs on-device Android network filtering and telemetry auditing.
+- [hr-autopilot](https://github.com/alexandrmotologa/hr-autopilot): Manages employee onboarding, leave overlap, and offboarding schedules.
+- [auditforge](https://github.com/alexandrmotologa/auditforge): Stores tamper-evident append-only cryptographic audit logs using Blake3 Merkle DAGs.
 - `dsarpilot`: Automates post-collection GDPR Art. 15 access bundling, Art. 17 erasure scoping with statutory tax retention overrides, third-party PII redaction diffs, and 30-day DPO fulfillment workflows.
 
 ## Core capabilities

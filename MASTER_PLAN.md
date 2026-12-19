@@ -2,7 +2,7 @@
 
 > GDPR Art. 15 / Art. 17 Data Subject Access & Erasure autopilot, statutory retention guard, third-party PII redactor, and 30-day SLA tracker.
 > Target positioning: Applied AI Engineer, Privacy & Legal-Tech Automation Architect, Full-Stack Security Engineer.
-> Ecosystem synergy: Handles **end-user/employee GDPR data subject requests (DSARs)** with 0% overlap against `vendorintake` (pre-purchase supplier DPA audits) and `maskforge` (raw developer masking utility).
+> Ecosystem synergy: Handles **end-user/employee GDPR data subject requests (DSARs)** with 0% overlap against [vendorintake](https://github.com/alexandrmotologa/vendorintake) (pre-purchase supplier DPA audits) and [maskforge](https://github.com/alexandrmotologa/maskforge) (raw developer masking utility).
 
 ## 1. Executive Summary and Strategic Positioning
 
@@ -12,13 +12,13 @@ Whenever a customer or former employee emails *"Export everything you hold on me
 2. **Illegal over-deletion of tax records:** Blindly deleting every database row referencing a user destroys invoices and statutory payroll/accounting records that national fiscal law requires keeping for 5 to 7 years (`Art. 17(3)(b)` legal obligation exemption).
 3. **Missed 30-day statutory deadlines:** Tracking identity verification, data discovery across multiple exported system dumps, exception justifications, and final proof of completion in spreadsheets frequently breaches legal SLAs.
 
-### 1.2 Ecosystem Audit Across `B:\workgit` (0% Overlap)
-An audit of the existing repositories in `B:\workgit` confirms zero functional overlap with `dsarpilot`:
-- `vendorintake`: Pre-purchase SaaS and AI vendor governance console (DPA clause checks, Shadow-AI overlap detection, and InfoSec/DPO/Budget procurement sign-offs).
-- `maskforge`: Streaming production database anonymizer and PII masker for PostgreSQL and MySQL (Go engine + React).
-- `privacymesh`: On-device Android network firewall, tracker blocker, and application telemetry auditor (Kotlin and Jetpack Compose).
-- `hr-autopilot`: HR operations cockpit for hiring, leave overlap analysis, and employee offboarding.
-- `auditforge`: Self-hosted append-only cryptographic audit ledger using Blake3 Merkle DAGs and Ed25519 signatures.
+### 1.2 Ecosystem Positioning (0% Overlap)
+Comparison against companion public repositories confirms zero functional overlap with `dsarpilot`:
+- [vendorintake](https://github.com/alexandrmotologa/vendorintake): Pre-purchase SaaS and AI vendor governance console (DPA clause checks, Shadow-AI overlap detection, and InfoSec/DPO/Budget procurement sign-offs).
+- [maskforge](https://github.com/alexandrmotologa/maskforge): Streaming production database anonymizer and PII masker for PostgreSQL and MySQL (Go engine + React).
+- [privacymesh](https://github.com/alexandrmotologa/privacymesh): On-device Android network firewall, tracker blocker, and application telemetry auditor (Kotlin and Jetpack Compose).
+- [hr-autopilot](https://github.com/alexandrmotologa/hr-autopilot): HR operations cockpit for hiring, leave overlap analysis, and employee offboarding.
+- [auditforge](https://github.com/alexandrmotologa/auditforge): Self-hosted append-only cryptographic audit ledger using Blake3 Merkle DAGs and Ed25519 signatures.
 - `dsarpilot` (this project): Automates **end-to-end GDPR DSAR fulfillment operations** for end-users and former employees. It ingests multi-system data exports (`CRM CSV`, `Support Threads TXT/JSON`, `Billing Invoices CSV`), resolves cross-source subject identifiers deterministically, separates records into **Erasable / Exportable** vs. **Mandatory Statutory Retention** (tax/payroll/legal defense with retention expiry checks), scrubs unrelated third-party PII from Art. 15 export bundles before download, enforces a 30-day statutory SLA timer with Art. 12(3) extension rules, and gates fulfillment on identity verification and DPO sign-off.
 
 ### 1.3 Portfolio, GitHub and LinkedIn Positioning
@@ -61,8 +61,8 @@ An audit of the existing repositories in `B:\workgit` confirms zero functional o
              v                                                 v
 +-------------------------------+         +-----------------------------+
 |  Supabase Postgres + Outbox   |         |  DPO Sign-Off & Deliverables|
-|  - testeazycode org (isolated |         |  - Redacted Art. 15 Bundle  |
-|    dsarpilot_* tables + RLS)  |         |  - Art. 17 Erasure Cert A4  |
+|  - Isolated dsarpilot_*       |         |  - Redacted Art. 15 Bundle  |
+|    tables with RLS enabled    |         |  - Art. 17 Erasure Cert A4  |
 |  - 30-Day SLA + Audit Log     |         |  - System Purge Execution   |
 +-------------------------------+         +-----------------------------+
 ```
@@ -115,13 +115,12 @@ To stand apart visually across the portfolio (never sharing a generic KPI-plus-t
 ### 5.2 Accessibility, UI Standards & Persistence
 - **Product UI:** Clean English-only Legal/Privacy SaaS UI (`EN`), `tabular-nums` on SLA countdowns, retention years, and record counts, `white-space: nowrap; flex-shrink: 0` on all buttons, SLA badges, and classification tags.
 - **Responsive & WCAG 2.1 AA:** Verified across `320px` to `1920px` with zero horizontal overflow; Escape/backdrop close on modals; visible focus indicators.
-- **Supabase Persistence:** Isolated `dsarpilot_*` tables inside `testeazycode` (`testeazycode-apps` / `sudzuehzbxdtnhyhgrxn`) with RLS + per-session workspace scoping and `localStorage` fallback.
-- **Portfolio Integration:** Follow `mtlg-portfolio-sync` at inception (`DEV`) and completion (`LIVE` with real UI screenshots and demo GIF in `mtlg-site` and `mtlglabs-space`, zero logos in carousels).
+- **Supabase Persistence:** Isolated `dsarpilot_*` tables in Supabase Postgres with RLS + per-session workspace scoping and `localStorage` fallback.
 
 ## 6. Directory Structure
 
 ```text
-B:\workgit\dsarpilot\
+dsarpilot/
 ├── src/
 │   ├── app/
 │   │   ├── page.tsx                         # Privacy & DSAR Command Center
@@ -165,4 +164,4 @@ B:\workgit\dsarpilot\
 3. **Phase 3: UI Workbench, Redaction Diff & Certificates (`src/app/`, `src/components/`)**
    - Build all 4 routes with `ActionLoader`, toast feedback, before/after PII redaction viewer, scrubbed Art. 15 JSON download, and A4 Erasure Certificate.
 4. **Phase 4: Audit, Accessibility, Media & Deployment**
-   - Pass `vitest run`, `tsc --noEmit`, `eslint .`, `next build`, Playwright 6-viewport audit, `accesslumens` (`0` Critical/Serious), live Vercel deploy, and `mtlg-portfolio-sync`.
+   - Pass `vitest run`, `tsc --noEmit`, `eslint .`, `next build`, Playwright 6-viewport audit, `accesslumens` (`0` Critical/Serious), and live Vercel deploy.
